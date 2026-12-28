@@ -1,0 +1,1166 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Assumed Data Model (Dombit Prism — Firebase Spark, Standard Edition)
+    // ===============================================================
+    //
+    // 3-Tier Role-Based Access Control (RBAC) + Prism Pro Monetization:
+    //   - Owner   : Verified Firebase Auth email == 'im.finnnxd@gmail.com'
+    //               (short-circuits without a Firestore get() read).
+    //               Exclusive client authority over roles, Maintenance Mode,
+    //               Prism Pro grants/revocations, payments read, and promo codes.
+    //   - Admin   : Verified Firebase Auth email AND users/{uid}.role == 'admin'
+    //               AND users/{uid}.isSuspended != true.
+    //               Can moderate Students and manage non-maintenance site settings;
+    //               NEVER allowed to modify Prism Pro plan fields, payments, or promo codes.
+    //   - Student : Default authenticated role; strictly isolated to own data,
+    //               blocked from all writes while isSuspended == true, and cannot
+    //               escalate plan, promo, or quota fields.
+    //
+    // Supported AI Personas (6):
+    //   'fifth_grader' | 'examiner' | 'strict_grader' | 'professor' | 'debater' | 'custom'
+    //
+    // Collection: users
+    // Document ID: {userId} (matches Firebase Auth UID)
+    // Fields (strict 21-field schema):
+    //   - uid: string (required, 1..128 chars, == userId & auth.uid on create, immutable)
+    //   - displayName: string (required, 0..120 chars)
+    //   - email: string (required, 0..200 chars, empty or valid email, immutable on update)
+    //   - photoURL: string | null (required, null, empty, or http(s) URL <= 2000 chars)
+    //   - studyLevel: string (required, 'Middle School' | 'High School / A-Level' | 'University' | 'Self-Learner')
+    //   - role: string (required, 'owner' | 'admin' | 'student'; Owner-only promotion/demotion)
+    //   - isSuspended: bool (required; false on create; moderated by Admin/Owner)
+    //   - isVIP: bool (required; false on create; moderated by Admin/Owner)
+    //   - plan: string (required, 'free' | 'premium'; 'free' on create; Owner/Admin-SDK only)
+    //   - planType: string | null (required, 'monthly' | 'yearly' | 'lifetime' | null; null on create; Owner/Admin-SDK only)
+    //   - planExpiresAt: timestamp | null (required; null on create; future timestamps allowed; Owner/Admin-SDK only)
+    //   - dailySessionsUsed: int (required, 0..1000; 0 on create; anti-tamper on student self-update)
+    //   - streakFreezesLeft: int (required, 0..24; 0 on create; student can only hold or decrement by 1)
+    //   - createdAt: timestamp (required, immutable after create, recent on create)
+    //   - lastActiveAt: timestamp (required, recent on create and whenever modified)
+    //   - totalSessions: int (required, 0..1000000)
+    //   - averageClarityScore: number (required, int/float 0..100)
+    //   - bestClarityScore: int (required, 0..100)
+    //   - streakDays: int (required, 0..100000)
+    //   - lastSessionDate: string | null (required, null or string <= 20 chars, e.g., YYYY-MM-DD)
+    //   - preferences: map (required, exact keys:
+    //       defaultPersona: 6 supported personas,
+    //       voiceSpeed: 1 | 1.15,
+    //       autoRespond: bool,
+    //       showDotGrid: bool,
+    //       muted: bool)
+    //
+    // Collection: users/{userId}/sessions
+    // Document ID: {sessionId} (auto-generated)
+    // Fields (9 required, 2 optional Pro fields):
+    //   - topic: string (required, 1..200 chars)
+    //   - subjectTag: string (required, 1..40 chars)
+    //   - persona: string (required, one of 6 supported personas)
+    //   - roundNumber: int (required, 1..10000)
+    //   - createdAt: timestamp (required, immutable after create, recent on create)
+    //   - durationSeconds: int (required, 0..8640000)
+    //   - transcript: list (required, <= 200 items; elements are maps when non-empty)
+    //   - clarityReport: map (required, 7 required GradeResponse fields + optional deep_gap_analysis (<= 10) & flashcards (<= 15))
+    //   - whiteboardThumbnail: string | null (required, null or string <= 45000 chars)
+    //   - sessionMode: string (optional, 'standard' | 'oral_exam')
+    //   - customPersonaName: string | null (optional, null or string <= 80 chars)
+    //
+    // Collection: users/{userId}/savedTopics
+    // Document ID: {topicId} (auto-generated)
+    // Fields (5 required, 2 optional):
+    //   - topic: string (required, 1..200 chars)
+    //   - subjectTag: string (required, 1..40 chars)
+    //   - notes: string | null (optional, null or string <= 500 chars)
+    //   - latestClarityScore: int | null (required, null or int 0..100)
+    //   - completed: bool (required)
+    //   - createdAt: timestamp (required, immutable after create, recent on create)
+    //   - updatedAt: timestamp (optional, recent whenever set or modified)
+    //
+    // Collection: activity_logs (append-only learning telemetry)
+    // Document ID: {logId} (auto-generated)
+    // Fields (strict 10-field schema):
+    //   - uid: string (required, 1..128 chars, == auth.uid on create)
+    //   - userDisplayName: string (required, 0..120 chars)
+    //   - userEmail: string (required, 0..200 chars, empty or valid email matching token)
+    //   - action: string (required, 'topic_search' | 'session_started' | 'session_completed' | 'queue_added')
+    //   - topic: string (required, 1..200 chars)
+    //   - subjectTag: string (required, 1..40 chars)
+    //   - persona: string | null (required, one of 6 supported personas or null)
+    //   - clarityScore: int | null (required, null or int 0..100)
+    //   - sessionId: string | null (required, null or string 1..120 chars)
+    //   - createdAt: timestamp (required, recent on create)
+    //
+    // Singleton Document: system/config (Website Control & Feature Flags)
+    // Fields (strict 6-field schema):
+    //   - maintenanceMode: bool (required; Owner-only modification)
+    //   - maintenanceMessage: string (required, 0..500 chars; Owner-only modification)
+    //   - features: map (required, exact keys: voiceMode, whiteboard, personaFifthGrader, personaExaminer — all bool)
+    //   - banner: map (required, exact keys: enabled (bool), type ('info' | 'warning' | 'alert'), message (0..300 chars))
+    //   - updatedAt: timestamp (required, recent on create/update)
+    //   - updatedBy: string (required, 0..200 chars)
+    //
+    // Collection: error_logs (append-only client/API error telemetry)
+    // Document ID: {logId} (auto-generated)
+    // Fields (strict 6-field schema):
+    //   - uid: string (required, 1..128 chars, == auth.uid on create)
+    //   - userEmail: string (required, 0..200 chars, empty or valid email matching token)
+    //   - category: string (required, 'ai_api' | 'voice_recognition' | 'tts' | 'whiteboard' | 'session_abandoned' | 'firestore' | 'other')
+    //   - message: string (required, 1..500 chars)
+    //   - context: string | null (required, null or string 0..500 chars)
+    //   - createdAt: timestamp (required, recent on create)
+    //
+    // Collection: admin_logs (strictly immutable RBAC, moderation & Pro audit trail)
+    // Document ID: {logId} (auto-generated)
+    // Fields (strict 9-field schema):
+    //   - actorUid: string (required, 1..128 chars, == auth.uid)
+    //   - actorEmail: string (required, 1..200 chars, == auth.token.email)
+    //   - actorRole: string (required, 'owner' if isOwner(), 'admin' otherwise)
+    //   - action: string (required, enum of 15 audited admin/owner actions)
+    //   - targetType: string (required, 'user' | 'session' | 'system_config' | 'promo_code')
+    //   - targetId: string (required, 1..200 chars)
+    //   - targetLabel: string (required, 0..200 chars)
+    //   - details: string (required, 0..500 chars)
+    //   - createdAt: timestamp (required, recent on create)
+    //
+    // Collection: payments (server-only writes via Firebase Admin SDK)
+    // Document ID: {paymentId}
+    // Fields:
+    //   - uid: string (1..128)
+    //   - email: string (0..200)
+    //   - amount: number (>= 0)
+    //   - currency: 'UZS' | 'USD'
+    //   - provider: 'payme' | 'click' | 'paddle' | 'stripe' | 'test' | 'promo' | 'manual'
+    //   - status: 'pending' | 'paid' | 'failed' | 'refunded'
+    //   - planType: 'monthly' | 'yearly' | 'lifetime'
+    //   - providerTransactionId: string | null (optional)
+    //   - promoCode: string | null (optional)
+    //   - createdAt: timestamp
+    //   - paidAt: timestamp | null (optional)
+    //
+    // Collection: promo_codes (Owner-only client CRUD; student redemption strictly via /api/redeem-code Admin SDK)
+    // Document ID: {code} (matches uppercase code field)
+    // Fields (8 required, 1 optional):
+    //   - code: string (required, 3..40 chars, ^[A-Z0-9_-]{3,40}$, == document ID, immutable)
+    //   - durationDays: int (required, 1..36500)
+    //   - planType: string (required, 'monthly' | 'yearly' | 'lifetime')
+    //   - maxUses: int (required, 1..100000, >= usedCount)
+    //   - usedCount: int (required, 0..100000, 0 on create, <= maxUses, immutable from client updates)
+    //   - active: bool (required)
+    //   - note: string | null (optional, null or string <= 200 chars)
+    //   - createdBy: string (required, valid email matching Owner token email, <= 200 chars, immutable)
+    //   - createdAt: timestamp (required, immutable after create, recent on create)
+    //
+    // Subcollection: promo_codes/{code}/redemptions/{userId}
+    //   - Owner read-only; 100% server-only writes via /api/redeem-code Admin SDK
+    //
+    // ===============================================================
+
+    // ===============================================================
+    // Authentication, Identity & RBAC Helper Functions
+    // ===============================================================
+
+    // Check if the request comes from an authenticated Firebase Auth user
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    // Check if the authenticated caller matches the target userId path parameter
+    function isSelf(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    // Check if the caller has a verified email claim in their Firebase Auth ID token
+    function hasVerifiedEmail() {
+      return isAuthenticated() &&
+        'email_verified' in request.auth.token &&
+        request.auth.token.email_verified == true &&
+        'email' in request.auth.token &&
+        request.auth.token.email is string;
+    }
+
+    // Tier 1 (Owner): verified bootstrap email; short-circuits without any Firestore get()
+    function isOwner() {
+      return hasVerifiedEmail() &&
+        request.auth.token.email.lower() == 'im.finnnxd@gmail.com';
+    }
+
+    // Check whether a user document map represents an active, non-suspended Admin
+    function isActiveAdminData(data) {
+      return data.get('role', 'student') == 'admin' &&
+        data.get('isSuspended', false) != true;
+    }
+
+    // Tier 2 (Admin): Owner OR verified user with role == 'admin' and isSuspended != true
+    function isAdmin() {
+      return isOwner() || (
+        hasVerifiedEmail() &&
+        exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+        isActiveAdminData(get(/databases/$(database)/documents/users/$(request.auth.uid)).data)
+      );
+    }
+
+    // Ensure caller is not suspended (Owner is never treated as suspended)
+    function isNotSuspended() {
+      return isOwner() || (
+        isAuthenticated() && (
+          !exists(/databases/$(database)/documents/users/$(request.auth.uid)) ||
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('isSuspended', false) != true
+        )
+      );
+    }
+
+    // Check whether a user document map belongs to the bootstrap Owner email
+    function isOwnerEmailData(data) {
+      return 'email' in data &&
+        data.email is string &&
+        data.email.lower() == 'im.finnnxd@gmail.com';
+    }
+
+    // Check whether target userId exists and is a non-owner Student (safe exists-before-get)
+    function targetUserIsStudent(userId) {
+      return exists(/databases/$(database)/documents/users/$(userId)) &&
+        get(/databases/$(database)/documents/users/$(userId)).data.get('role', 'student') == 'student' &&
+        !isOwnerEmailData(get(/databases/$(database)/documents/users/$(userId)).data);
+    }
+
+    // ===============================================================
+    // General Validation & Integrity Helper Functions
+    // ===============================================================
+
+    // Verify optional/present uid field matches the authenticated caller on create
+    function uidUnchanged() {
+      return !('uid' in request.resource.data) ||
+        request.resource.data.uid == request.auth.uid;
+    }
+
+    // Verify optional/present uid field is not altered on update
+    function uidNotModified() {
+      return !('uid' in request.resource.data) ||
+        !('uid' in resource.data) ||
+        request.resource.data.uid == resource.data.uid;
+    }
+
+    // Validate required top-level fields exist on the resulting document
+    function hasRequiredFields(fields) {
+      return request.resource.data.keys().hasAll(fields);
+    }
+
+    // Validate only explicitly allowed top-level fields exist on the resulting document
+    function hasOnlyAllowedFields(fields) {
+      return request.resource.data.keys().hasOnly(fields);
+    }
+
+    // Validate immutable fields are not modified during an update
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    // Validate string type and inclusive length bounds (prevents 1MB DoS payloads)
+    function isValidString(val, minLen, maxLen) {
+      return val is string && val.size() >= minLen && val.size() <= maxLen;
+    }
+
+    // Validate standard email format
+    function isValidEmail(email) {
+      return email is string &&
+        email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$");
+    }
+
+    // Validate http(s) URL format to block javascript:/data: injection in profile URLs
+    function isValidUrl(url) {
+      return url is string &&
+        (url.matches("^https://.*") || url.matches("^http://.*"));
+    }
+
+    // Validate list type and maximum item count
+    function isValidList(items, maxSize) {
+      return items is list && items.size() <= maxSize;
+    }
+
+    // Validate that a timestamp is recent (accepts serverTimestamp() == request.time)
+    function isRecent(ts) {
+      return ts is timestamp &&
+        ts > request.time - duration.value(5, 'm') &&
+        ts <= request.time;
+    }
+
+    // Validate bounded integer score (0..100)
+    function isValidIntScore(score) {
+      return score is int && score >= 0 && score <= 100;
+    }
+
+    // Validate supported AI persona IDs (Free + Prism Pro personas)
+    function isValidPersona(persona) {
+      return persona is string &&
+        persona in [
+          'fifth_grader',
+          'examiner',
+          'strict_grader',
+          'professor',
+          'debater',
+          'custom'
+        ];
+    }
+
+    // Validate supported Prism Pro billing plan types
+    function isValidPlanType(planType) {
+      return planType is string &&
+        planType in ['monthly', 'yearly', 'lifetime'];
+    }
+
+    // Verify a client-supplied email matches the authenticated ID token when present
+    function matchesAuthTokenEmailOrEmpty(emailVal) {
+      return !('email' in request.auth.token) ||
+        !(request.auth.token.email is string) ||
+        emailVal == '' ||
+        emailVal.lower() == request.auth.token.email.lower();
+    }
+
+    // ===============================================================
+    // Domain Validators (Called in BOTH create and update rules)
+    // ===============================================================
+
+    // Validate the nested user preferences map
+    function isValidPreferences(prefs) {
+      let prefKeys = ['defaultPersona', 'voiceSpeed', 'autoRespond', 'showDotGrid', 'muted'];
+      return prefs is map &&
+        prefs.keys().hasAll(prefKeys) &&
+        prefs.keys().hasOnly(prefKeys) &&
+        isValidPersona(prefs.defaultPersona) &&
+        prefs.voiceSpeed is number &&
+        (prefs.voiceSpeed == 1 || prefs.voiceSpeed == 1.15) &&
+        prefs.autoRespond is bool &&
+        prefs.showDotGrid is bool &&
+        prefs.muted is bool;
+    }
+
+    // Validate the full merged users/{userId} document (strict 21-field schema)
+    function isValidUser(data, userId) {
+      let allowedKeys = [
+        'uid',
+        'displayName',
+        'email',
+        'photoURL',
+        'studyLevel',
+        'role',
+        'isSuspended',
+        'isVIP',
+        'plan',
+        'planType',
+        'planExpiresAt',
+        'dailySessionsUsed',
+        'streakFreezesLeft',
+        'createdAt',
+        'lastActiveAt',
+        'totalSessions',
+        'averageClarityScore',
+        'bestClarityScore',
+        'streakDays',
+        'lastSessionDate',
+        'preferences'
+      ];
+      return hasRequiredFields(allowedKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        isValidString(data.uid, 1, 128) &&
+        data.uid == userId &&
+        isValidString(data.displayName, 0, 120) &&
+        isValidString(data.email, 0, 200) &&
+        (data.email == '' || isValidEmail(data.email)) &&
+        (
+          data.photoURL == null ||
+          (
+            isValidString(data.photoURL, 0, 2000) &&
+            (data.photoURL == '' || isValidUrl(data.photoURL))
+          )
+        ) &&
+        data.studyLevel is string &&
+        data.studyLevel in [
+          'Middle School',
+          'High School / A-Level',
+          'University',
+          'Self-Learner'
+        ] &&
+        data.role is string &&
+        data.role in ['owner', 'admin', 'student'] &&
+        data.isSuspended is bool &&
+        data.isVIP is bool &&
+        data.plan is string &&
+        data.plan in ['free', 'premium'] &&
+        (data.planType == null || isValidPlanType(data.planType)) &&
+        (data.planExpiresAt == null || data.planExpiresAt is timestamp) &&
+        data.dailySessionsUsed is int &&
+        data.dailySessionsUsed >= 0 &&
+        data.dailySessionsUsed <= 1000 &&
+        data.streakFreezesLeft is int &&
+        data.streakFreezesLeft >= 0 &&
+        data.streakFreezesLeft <= 24 &&
+        data.createdAt is timestamp &&
+        data.lastActiveAt is timestamp &&
+        data.totalSessions is int &&
+        data.totalSessions >= 0 &&
+        data.totalSessions <= 1000000 &&
+        data.averageClarityScore is number &&
+        data.averageClarityScore >= 0 &&
+        data.averageClarityScore <= 100 &&
+        isValidIntScore(data.bestClarityScore) &&
+        data.streakDays is int &&
+        data.streakDays >= 0 &&
+        data.streakDays <= 100000 &&
+        (data.lastSessionDate == null || isValidString(data.lastSessionDate, 0, 20)) &&
+        isValidPreferences(data.preferences);
+    }
+
+    // Keep uid strictly immutable once present; allows safe one-time backfill to userId on legacy docs
+    function isUidImmutableOnUpdate(userId) {
+      return ('uid' in resource.data)
+        ? request.resource.data.uid == resource.data.uid
+        : request.resource.data.uid == userId;
+    }
+
+    // Protect Prism Pro billing, quota, and streak-freeze fields during self-updates:
+    //   - Owner can freely update Pro/quota fields on self (e.g., for testing).
+    //   - Non-owners (Students & Admins) can NEVER alter plan/planType/planExpiresAt
+    //     (only one-time legacy backfill to safe free defaults if missing).
+    //   - dailySessionsUsed can only hold/increase on the same day, or reset to 0|1 on a newer YYYY-MM-DD date.
+    //   - streakFreezesLeft can only hold or decrement by 1 (never increase).
+    function isProFieldsSafeOnSelfUpdate() {
+      let planOk = !('plan' in resource.data)
+        ? (request.resource.data.plan == 'free')
+        : (request.resource.data.plan == resource.data.plan);
+      let planTypeOk = !('planType' in resource.data)
+        ? (request.resource.data.planType == null)
+        : (request.resource.data.planType == resource.data.planType);
+      let planExpiresOk = !('planExpiresAt' in resource.data)
+        ? (request.resource.data.planExpiresAt == null)
+        : (request.resource.data.planExpiresAt == resource.data.planExpiresAt);
+      let isNewerDate = request.resource.data.lastSessionDate is string &&
+        request.resource.data.lastSessionDate.matches("^20\\d{2}-(0[1-9]|1[0-2])-(0[1-9]|[12]\\d|3[01])$") &&
+        (
+          resource.data.get('lastSessionDate', null) == null ||
+          (
+            resource.data.get('lastSessionDate', null) is string &&
+            request.resource.data.lastSessionDate > resource.data.get('lastSessionDate', null)
+          )
+        );
+      let dailySessionsOk = !('dailySessionsUsed' in resource.data)
+        ? (request.resource.data.dailySessionsUsed == 0)
+        : (
+            request.resource.data.dailySessionsUsed >= resource.data.dailySessionsUsed ||
+            (isNewerDate && request.resource.data.dailySessionsUsed in [0, 1])
+          );
+      let streakFreezesOk = !('streakFreezesLeft' in resource.data)
+        ? (request.resource.data.streakFreezesLeft == 0)
+        : (
+            request.resource.data.streakFreezesLeft == resource.data.streakFreezesLeft ||
+            (
+              resource.data.streakFreezesLeft > 0 &&
+              request.resource.data.streakFreezesLeft == resource.data.streakFreezesLeft - 1
+            )
+          );
+      return isOwner() || (
+        planOk &&
+        planTypeOk &&
+        planExpiresOk &&
+        dailySessionsOk &&
+        streakFreezesOk
+      );
+    }
+
+    // Branch (a): Self-update of non-privileged profile/stats/preferences
+    // Prevents privilege escalation, self-unsuspension, self-VIP, self-Pro upgrade, and Owner self-lockout,
+    // while supporting safe one-time backfill of missing RBAC/Pro fields on pre-upgrade legacy docs.
+    function isValidSelfUserUpdate(userId) {
+      let roleOk = ('role' in resource.data)
+        ? (
+            request.resource.data.role == resource.data.role ||
+            (isOwner() && request.resource.data.role == 'owner')
+          )
+        : (
+            request.resource.data.role == 'student' ||
+            (isOwner() && request.resource.data.role == 'owner')
+          );
+      let suspendedOk = ('isSuspended' in resource.data)
+        ? (request.resource.data.isSuspended == resource.data.isSuspended)
+        : (request.resource.data.isSuspended == false);
+      let vipOk = ('isVIP' in resource.data)
+        ? (request.resource.data.isVIP == resource.data.isVIP)
+        : (request.resource.data.isVIP == false);
+      let ownerGuard = !isOwner() || (
+        request.resource.data.isSuspended == false &&
+        (
+          !('role' in resource.data)
+            ? request.resource.data.role == 'owner'
+            : (resource.data.role != 'owner' || request.resource.data.role == 'owner')
+        )
+      );
+      return isSelf(userId) &&
+        isNotSuspended() &&
+        areImmutableFieldsUnchanged(['email']) &&
+        roleOk &&
+        suspendedOk &&
+        vipOk &&
+        isProFieldsSafeOnSelfUpdate() &&
+        ownerGuard;
+    }
+
+    // Ensure non-owner Admins can never modify Pro/quota fields (only safe free defaults if legacy-missing)
+    function isAdminProFieldsUnchangedOrSafeDefault() {
+      return (
+        (!('plan' in resource.data)
+          ? request.resource.data.plan == 'free'
+          : request.resource.data.plan == resource.data.plan) &&
+        (!('planType' in resource.data)
+          ? request.resource.data.planType == null
+          : request.resource.data.planType == resource.data.planType) &&
+        (!('planExpiresAt' in resource.data)
+          ? request.resource.data.planExpiresAt == null
+          : request.resource.data.planExpiresAt == resource.data.planExpiresAt) &&
+        (!('dailySessionsUsed' in resource.data)
+          ? request.resource.data.dailySessionsUsed == 0
+          : request.resource.data.dailySessionsUsed == resource.data.dailySessionsUsed) &&
+        (!('streakFreezesLeft' in resource.data)
+          ? request.resource.data.streakFreezesLeft == 0
+          : request.resource.data.streakFreezesLeft == resource.data.streakFreezesLeft)
+      );
+    }
+
+    // Branch (b): Non-owner Admin moderating a Student ONLY (never Owner, never Admins, never role or Pro plan)
+    function isValidAdminUserModeration(userId) {
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+      let allowedStrictKeys = ['isSuspended', 'isVIP', 'streakDays', 'lastSessionDate', 'lastActiveAt'];
+      let allowedLegacyKeys = [
+        'uid',
+        'role',
+        'isSuspended',
+        'isVIP',
+        'streakDays',
+        'lastSessionDate',
+        'lastActiveAt',
+        'plan',
+        'planType',
+        'planExpiresAt',
+        'dailySessionsUsed',
+        'streakFreezesLeft'
+      ];
+      let isLegacyTarget = !('uid' in resource.data) ||
+        !('role' in resource.data) ||
+        !('plan' in resource.data) ||
+        !('planType' in resource.data) ||
+        !('planExpiresAt' in resource.data) ||
+        !('dailySessionsUsed' in resource.data) ||
+        !('streakFreezesLeft' in resource.data);
+      return isAdmin() &&
+        !isOwner() &&
+        userId != request.auth.uid &&
+        resource.data.get('role', 'student') == 'student' &&
+        !isOwnerEmailData(resource.data) &&
+        request.resource.data.role == 'student' &&
+        isAdminProFieldsUnchangedOrSafeDefault() &&
+        (
+          isLegacyTarget
+            ? changedKeys.hasOnly(allowedLegacyKeys)
+            : changedKeys.hasOnly(allowedStrictKeys)
+        );
+    }
+
+    // Branch (c): Owner moderating, changing roles, or managing Prism Pro on another non-owner user
+    function isValidOwnerUserModeration(userId) {
+      let changedKeys = request.resource.data.diff(resource.data).affectedKeys();
+      let allowedStrictKeys = [
+        'role',
+        'isSuspended',
+        'isVIP',
+        'streakDays',
+        'lastSessionDate',
+        'lastActiveAt',
+        'plan',
+        'planType',
+        'planExpiresAt',
+        'streakFreezesLeft',
+        'dailySessionsUsed'
+      ];
+      let allowedLegacyKeys = [
+        'uid',
+        'role',
+        'isSuspended',
+        'isVIP',
+        'streakDays',
+        'lastSessionDate',
+        'lastActiveAt',
+        'plan',
+        'planType',
+        'planExpiresAt',
+        'streakFreezesLeft',
+        'dailySessionsUsed'
+      ];
+      return isOwner() &&
+        userId != request.auth.uid &&
+        resource.data.get('role', 'student') != 'owner' &&
+        !isOwnerEmailData(resource.data) &&
+        request.resource.data.role in ['student', 'admin'] &&
+        (
+          !('uid' in resource.data)
+            ? changedKeys.hasOnly(allowedLegacyKeys)
+            : changedKeys.hasOnly(allowedStrictKeys)
+        );
+    }
+
+    // Validate the nested clarityReport map against GradeResponse (+ optional Prism Pro insights)
+    function isValidClarityReport(report) {
+      let requiredKeys = [
+        'clarity_score',
+        'subscores',
+        'strengths',
+        'flagged_jargon',
+        'skipped_steps',
+        'whiteboard_feedback',
+        'next_challenge'
+      ];
+      let allowedKeys = [
+        'clarity_score',
+        'subscores',
+        'strengths',
+        'flagged_jargon',
+        'skipped_steps',
+        'whiteboard_feedback',
+        'next_challenge',
+        'deep_gap_analysis',
+        'flashcards'
+      ];
+      let subscoreKeys = ['simplicity', 'logic', 'visual_alignment'];
+      return report is map &&
+        report.keys().hasAll(requiredKeys) &&
+        report.keys().hasOnly(allowedKeys) &&
+        isValidIntScore(report.clarity_score) &&
+        report.subscores is map &&
+        report.subscores.keys().hasAll(subscoreKeys) &&
+        report.subscores.keys().hasOnly(subscoreKeys) &&
+        isValidIntScore(report.subscores.simplicity) &&
+        isValidIntScore(report.subscores.logic) &&
+        isValidIntScore(report.subscores.visual_alignment) &&
+        isValidList(report.strengths, 30) &&
+        (report.strengths.size() == 0 || isValidString(report.strengths[0], 0, 1000)) &&
+        isValidList(report.flagged_jargon, 60) &&
+        (report.flagged_jargon.size() == 0 || report.flagged_jargon[0] is map) &&
+        isValidList(report.skipped_steps, 30) &&
+        (report.skipped_steps.size() == 0 || isValidString(report.skipped_steps[0], 0, 1000)) &&
+        isValidString(report.whiteboard_feedback, 0, 4000) &&
+        isValidString(report.next_challenge, 0, 4000) &&
+        (
+          !('deep_gap_analysis' in report) ||
+          report.deep_gap_analysis == null ||
+          (
+            isValidList(report.deep_gap_analysis, 10) &&
+            (
+              report.deep_gap_analysis.size() == 0 ||
+              report.deep_gap_analysis[0] is map ||
+              isValidString(report.deep_gap_analysis[0], 0, 1500)
+            )
+          )
+        ) &&
+        (
+          !('flashcards' in report) ||
+          report.flashcards == null ||
+          (
+            isValidList(report.flashcards, 15) &&
+            (report.flashcards.size() == 0 || report.flashcards[0] is map)
+          )
+        );
+    }
+
+    // Validate users/{userId}/sessions/{sessionId} (+ optional Prism Pro sessionMode & customPersonaName)
+    function isValidSession(data) {
+      let requiredKeys = [
+        'topic',
+        'subjectTag',
+        'persona',
+        'roundNumber',
+        'createdAt',
+        'durationSeconds',
+        'transcript',
+        'clarityReport',
+        'whiteboardThumbnail'
+      ];
+      let allowedKeys = [
+        'topic',
+        'subjectTag',
+        'persona',
+        'roundNumber',
+        'createdAt',
+        'durationSeconds',
+        'transcript',
+        'clarityReport',
+        'whiteboardThumbnail',
+        'sessionMode',
+        'customPersonaName'
+      ];
+      return hasRequiredFields(requiredKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        isValidString(data.topic, 1, 200) &&
+        isValidString(data.subjectTag, 1, 40) &&
+        isValidPersona(data.persona) &&
+        data.roundNumber is int &&
+        data.roundNumber >= 1 &&
+        data.roundNumber <= 10000 &&
+        data.createdAt is timestamp &&
+        data.durationSeconds is int &&
+        data.durationSeconds >= 0 &&
+        data.durationSeconds <= 8640000 &&
+        isValidList(data.transcript, 200) &&
+        (data.transcript.size() == 0 || data.transcript[0] is map) &&
+        isValidClarityReport(data.clarityReport) &&
+        (
+          data.whiteboardThumbnail == null ||
+          (data.whiteboardThumbnail is string && data.whiteboardThumbnail.size() <= 45000)
+        ) &&
+        (
+          !('sessionMode' in data) ||
+          (data.sessionMode is string && data.sessionMode in ['standard', 'oral_exam'])
+        ) &&
+        (
+          !('customPersonaName' in data) ||
+          data.customPersonaName == null ||
+          isValidString(data.customPersonaName, 0, 80)
+        );
+    }
+
+    // Validate users/{userId}/savedTopics/{topicId}
+    function isValidSavedTopic(data) {
+      let requiredKeys = [
+        'topic',
+        'subjectTag',
+        'latestClarityScore',
+        'completed',
+        'createdAt'
+      ];
+      let allowedKeys = [
+        'topic',
+        'subjectTag',
+        'notes',
+        'latestClarityScore',
+        'completed',
+        'createdAt',
+        'updatedAt'
+      ];
+      return hasRequiredFields(requiredKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        isValidString(data.topic, 1, 200) &&
+        isValidString(data.subjectTag, 1, 40) &&
+        (!('notes' in data) || data.notes == null || isValidString(data.notes, 0, 500)) &&
+        (data.latestClarityScore == null || isValidIntScore(data.latestClarityScore)) &&
+        data.completed is bool &&
+        data.createdAt is timestamp &&
+        (!('updatedAt' in data) || data.updatedAt is timestamp);
+    }
+
+    // Validate activity_logs/{logId}
+    function isValidActivityLog(data) {
+      let allowedKeys = [
+        'uid',
+        'userDisplayName',
+        'userEmail',
+        'action',
+        'topic',
+        'subjectTag',
+        'persona',
+        'clarityScore',
+        'sessionId',
+        'createdAt'
+      ];
+      return hasRequiredFields(allowedKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        isValidString(data.uid, 1, 128) &&
+        isValidString(data.userDisplayName, 0, 120) &&
+        isValidString(data.userEmail, 0, 200) &&
+        (data.userEmail == '' || isValidEmail(data.userEmail)) &&
+        matchesAuthTokenEmailOrEmpty(data.userEmail) &&
+        data.action is string &&
+        data.action in ['topic_search', 'session_started', 'session_completed', 'queue_added'] &&
+        isValidString(data.topic, 1, 200) &&
+        isValidString(data.subjectTag, 1, 40) &&
+        (data.persona == null || isValidPersona(data.persona)) &&
+        (data.clarityScore == null || isValidIntScore(data.clarityScore)) &&
+        (data.sessionId == null || isValidString(data.sessionId, 1, 120)) &&
+        data.createdAt is timestamp;
+    }
+
+    // Validate system/config singleton document
+    function isValidSystemConfig(data) {
+      let allowedKeys = [
+        'maintenanceMode',
+        'maintenanceMessage',
+        'features',
+        'banner',
+        'updatedAt',
+        'updatedBy'
+      ];
+      let featureKeys = [
+        'voiceMode',
+        'whiteboard',
+        'personaFifthGrader',
+        'personaExaminer'
+      ];
+      let bannerKeys = ['enabled', 'type', 'message'];
+      return hasRequiredFields(allowedKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        data.maintenanceMode is bool &&
+        isValidString(data.maintenanceMessage, 0, 500) &&
+        data.features is map &&
+        data.features.keys().hasAll(featureKeys) &&
+        data.features.keys().hasOnly(featureKeys) &&
+        data.features.voiceMode is bool &&
+        data.features.whiteboard is bool &&
+        data.features.personaFifthGrader is bool &&
+        data.features.personaExaminer is bool &&
+        data.banner is map &&
+        data.banner.keys().hasAll(bannerKeys) &&
+        data.banner.keys().hasOnly(bannerKeys) &&
+        data.banner.enabled is bool &&
+        data.banner.type is string &&
+        data.banner.type in ['info', 'warning', 'alert'] &&
+        isValidString(data.banner.message, 0, 300) &&
+        data.updatedAt is timestamp &&
+        isValidString(data.updatedBy, 0, 200);
+    }
+
+    // Validate error_logs/{logId}
+    function isValidErrorLog(data) {
+      let allowedKeys = [
+        'uid',
+        'userEmail',
+        'category',
+        'message',
+        'context',
+        'createdAt'
+      ];
+      return hasRequiredFields(allowedKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        isValidString(data.uid, 1, 128) &&
+        isValidString(data.userEmail, 0, 200) &&
+        (data.userEmail == '' || isValidEmail(data.userEmail)) &&
+        matchesAuthTokenEmailOrEmpty(data.userEmail) &&
+        data.category is string &&
+        data.category in [
+          'ai_api',
+          'voice_recognition',
+          'tts',
+          'whiteboard',
+          'session_abandoned',
+          'firestore',
+          'other'
+        ] &&
+        isValidString(data.message, 1, 500) &&
+        (data.context == null || isValidString(data.context, 0, 500)) &&
+        data.createdAt is timestamp;
+    }
+
+    // Validate promo_codes/{code} (Owner-only client create & update)
+    function isValidPromoCode(data, codeId) {
+      let requiredKeys = [
+        'code',
+        'durationDays',
+        'planType',
+        'maxUses',
+        'usedCount',
+        'active',
+        'createdBy',
+        'createdAt'
+      ];
+      let allowedKeys = [
+        'code',
+        'durationDays',
+        'planType',
+        'maxUses',
+        'usedCount',
+        'active',
+        'note',
+        'createdBy',
+        'createdAt'
+      ];
+      return hasRequiredFields(requiredKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        data.code is string &&
+        data.code.matches("^[A-Z0-9_-]{3,40}$") &&
+        data.code == codeId &&
+        data.durationDays is int &&
+        data.durationDays >= 1 &&
+        data.durationDays <= 36500 &&
+        isValidPlanType(data.planType) &&
+        data.maxUses is int &&
+        data.maxUses >= 1 &&
+        data.maxUses <= 100000 &&
+        data.usedCount is int &&
+        data.usedCount >= 0 &&
+        data.usedCount <= 100000 &&
+        data.usedCount <= data.maxUses &&
+        data.active is bool &&
+        (!('note' in data) || data.note == null || isValidString(data.note, 0, 200)) &&
+        isValidString(data.createdBy, 1, 200) &&
+        isValidEmail(data.createdBy) &&
+        data.createdAt is timestamp;
+    }
+
+    // Validate admin_logs/{logId} (immutable RBAC, moderation & Prism Pro audit trail)
+    function isValidAdminAuditLog(data) {
+      let allowedKeys = [
+        'actorUid',
+        'actorEmail',
+        'actorRole',
+        'action',
+        'targetType',
+        'targetId',
+        'targetLabel',
+        'details',
+        'createdAt'
+      ];
+      let validActions = [
+        'suspend_user',
+        'unsuspend_user',
+        'toggle_vip',
+        'reset_streak',
+        'clear_session',
+        'promote_admin',
+        'demote_admin',
+        'update_features',
+        'update_banner',
+        'toggle_maintenance',
+        'grant_pro',
+        'revoke_pro',
+        'create_promo_code',
+        'toggle_promo_code',
+        'delete_promo_code'
+      ];
+      let ownerOnlyActions = [
+        'promote_admin',
+        'demote_admin',
+        'toggle_maintenance',
+        'grant_pro',
+        'revoke_pro',
+        'create_promo_code',
+        'toggle_promo_code',
+        'delete_promo_code'
+      ];
+      return hasRequiredFields(allowedKeys) &&
+        hasOnlyAllowedFields(allowedKeys) &&
+        isValidString(data.actorUid, 1, 128) &&
+        data.actorUid == request.auth.uid &&
+        isValidString(data.actorEmail, 1, 200) &&
+        isValidEmail(data.actorEmail) &&
+        hasVerifiedEmail() &&
+        data.actorEmail.lower() == request.auth.token.email.lower() &&
+        data.actorRole is string &&
+        (
+          (isOwner() && data.actorRole == 'owner') ||
+          (!isOwner() && data.actorRole == 'admin')
+        ) &&
+        data.action is string &&
+        data.action in validActions &&
+        (isOwner() || !(data.action in ownerOnlyActions)) &&
+        data.targetType is string &&
+        data.targetType in ['user', 'session', 'system_config', 'promo_code'] &&
+        (isOwner() || data.targetType != 'promo_code') &&
+        isValidString(data.targetId, 1, 200) &&
+        isValidString(data.targetLabel, 0, 200) &&
+        isValidString(data.details, 0, 500) &&
+        data.createdAt is timestamp;
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // 1. User Profiles, RBAC Metadata, Prism Pro State, Stats & Preferences (contains PII)
+    match /users/{userId} {
+      // Suspended users can still get their own profile so the UI can show Account Suspended
+      allow get: if isSelf(userId) || isAdmin();
+      allow list: if isAdmin();
+
+      allow create: if isSelf(userId) &&
+        uidUnchanged() &&
+        isValidUser(request.resource.data, userId) &&
+        isRecent(request.resource.data.createdAt) &&
+        isRecent(request.resource.data.lastActiveAt) &&
+        request.resource.data.isSuspended == false &&
+        request.resource.data.isVIP == false &&
+        request.resource.data.plan == 'free' &&
+        request.resource.data.planType == null &&
+        request.resource.data.planExpiresAt == null &&
+        request.resource.data.dailySessionsUsed == 0 &&
+        request.resource.data.streakFreezesLeft == 0 &&
+        (
+          request.resource.data.role == 'student' ||
+          (isOwner() && request.resource.data.role == 'owner')
+        ) &&
+        matchesAuthTokenEmailOrEmpty(request.resource.data.email);
+
+      allow update: if isValidUser(request.resource.data, userId) &&
+        isUidImmutableOnUpdate(userId) &&
+        areImmutableFieldsUnchanged(['createdAt']) &&
+        (
+          !request.resource.data.diff(resource.data).affectedKeys().hasAny(['lastActiveAt']) ||
+          isRecent(request.resource.data.lastActiveAt)
+        ) &&
+        (
+          isValidSelfUserUpdate(userId) ||
+          isValidAdminUserModeration(userId) ||
+          isValidOwnerUserModeration(userId)
+        );
+
+      // Never allow client-side deletion (prevents suspended-user delete-and-recreate bypass)
+      allow delete: if false;
+
+      // 2. Saved Teaching Sessions
+      match /sessions/{sessionId} {
+        allow read: if isSelf(userId) || isAdmin();
+
+        allow create: if isSelf(userId) &&
+          isNotSuspended() &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          uidUnchanged() &&
+          isValidSession(request.resource.data) &&
+          isRecent(request.resource.data.createdAt);
+
+        allow update: if isSelf(userId) &&
+          isNotSuspended() &&
+          uidNotModified() &&
+          isValidSession(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']);
+
+        // Students delete own sessions when active; Admins clear Student sessions; Owner clears any
+        allow delete: if (isSelf(userId) && isNotSuspended()) ||
+          isOwner() ||
+          (isAdmin() && targetUserIsStudent(userId));
+      }
+
+      // 3. Personal Study Queue
+      match /savedTopics/{topicId} {
+        allow read: if isSelf(userId) || isAdmin();
+
+        allow create: if isSelf(userId) &&
+          isNotSuspended() &&
+          exists(/databases/$(database)/documents/users/$(userId)) &&
+          uidUnchanged() &&
+          isValidSavedTopic(request.resource.data) &&
+          isRecent(request.resource.data.createdAt) &&
+          (!('updatedAt' in request.resource.data) || isRecent(request.resource.data.updatedAt));
+
+        allow update: if isSelf(userId) &&
+          isNotSuspended() &&
+          uidNotModified() &&
+          isValidSavedTopic(request.resource.data) &&
+          areImmutableFieldsUnchanged(['createdAt']) &&
+          (
+            !('updatedAt' in request.resource.data) ||
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny(['updatedAt']) ||
+            isRecent(request.resource.data.updatedAt)
+          );
+
+        allow delete: if isSelf(userId) && isNotSuspended();
+      }
+    }
+
+    // 4. Student Activity Telemetry (append-only)
+    match /activity_logs/{logId} {
+      // Short-circuit Owner & self-read before Admin profile lookup to save Spark reads
+      allow read: if isOwner() ||
+        (isAuthenticated() && resource.data.uid == request.auth.uid) ||
+        isAdmin();
+
+      allow create: if isAuthenticated() &&
+        isNotSuspended() &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidActivityLog(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+
+      allow update, delete: if false;
+    }
+
+    // 5. Global Website Control & Feature Flags (exact singleton document)
+    match /system/config {
+      allow get: if isAuthenticated();
+      allow list: if false;
+
+      allow create: if isOwner() &&
+        isValidSystemConfig(request.resource.data) &&
+        isRecent(request.resource.data.updatedAt);
+
+      allow update: if isValidSystemConfig(request.resource.data) &&
+        isRecent(request.resource.data.updatedAt) &&
+        (
+          isOwner() ||
+          (
+            isAdmin() &&
+            !request.resource.data.diff(resource.data).affectedKeys().hasAny([
+              'maintenanceMode',
+              'maintenanceMessage'
+            ])
+          )
+        );
+
+      allow delete: if false;
+    }
+
+    // 6. Client & AI Error Telemetry (append-only, Admin/Owner readable)
+    match /error_logs/{logId} {
+      allow read: if isAdmin();
+
+      allow create: if isAuthenticated() &&
+        request.resource.data.uid == request.auth.uid &&
+        isValidErrorLog(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+
+      allow update, delete: if false;
+    }
+
+    // 7. Admin & Owner Moderation Audit Trail (strictly immutable — not even Owner can edit/delete)
+    match /admin_logs/{logId} {
+      allow read: if isAdmin();
+
+      allow create: if isAdmin() &&
+        isValidAdminAuditLog(request.resource.data) &&
+        isRecent(request.resource.data.createdAt);
+
+      allow update, delete: if false;
+    }
+
+    // 8. Prism Pro Payments (Owner reads all; users read only their own; 100% server-only writes)
+    match /payments/{paymentId} {
+      allow get, list: if isOwner() ||
+        (isAuthenticated() && resource.data.uid == request.auth.uid);
+
+      allow create, update, delete: if false;
+    }
+
+    // 9. Prism Pro Promo Codes (Owner-only client management; student redemption strictly via Admin SDK)
+    match /promo_codes/{code} {
+      allow get, list: if isOwner();
+
+      allow create: if isOwner() &&
+        isValidPromoCode(request.resource.data, code) &&
+        request.resource.data.usedCount == 0 &&
+        request.resource.data.createdBy.lower() == request.auth.token.email.lower() &&
+        isRecent(request.resource.data.createdAt);
+
+      allow update: if isOwner() &&
+        isValidPromoCode(request.resource.data, code) &&
+        areImmutableFieldsUnchanged(['code', 'createdBy', 'createdAt', 'usedCount']) &&
+        request.resource.data.maxUses >= resource.data.usedCount;
+
+      allow delete: if isOwner();
+
+      // Per-user redemption ledger (Owner read-only; written strictly by /api/redeem-code Admin SDK)
+      match /redemptions/{userId} {
+        allow read: if isOwner();
+        allow write: if false;
+      }
+    }
+
+    // 10. Explicit Default-Deny Fallback for All Other Paths
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

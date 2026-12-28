@@ -1,0 +1,1939 @@
+@import "tailwindcss";
+
+:root {
+  color-scheme: dark;
+  --ascent-bg: #0d0916;
+  --ascent-sidebar: #130d20;
+  --ascent-surface: #1a1229;
+  --ascent-border: rgba(255, 255, 255, 0.08);
+  --ascent-border-hover: rgba(196, 181, 253, 0.25);
+  --ascent-violet: #7c3aed;
+  --ascent-amethyst: #a855f7;
+  --ascent-lavender: #c4b5fd;
+  --ascent-text: #f8fafc;
+  --ascent-muted: #94a3b8;
+}
+
+@theme inline {
+  --color-background: var(--ascent-bg);
+  --color-foreground: var(--ascent-text);
+  --font-sans: var(--font-inter), "Inter", ui-sans-serif, system-ui, -apple-system, sans-serif;
+  --font-display: var(--font-plus-jakarta), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background-color: var(--ascent-bg);
+  color: var(--ascent-text);
+  font-family: var(--font-sans);
+}
+
+h1,
+h2,
+h3,
+.font-display {
+  font-family: var(--font-display);
+}
+
+/* Crisp accessible focus indicator */
+:where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline: 2px solid #a855f7;
+  outline-offset: 2px;
+}
+
+/* Restrained translucent surface utilities */
+.ascent-glass {
+  background: rgba(26, 18, 41, 0.82);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.ascent-glass-strong {
+  background: rgba(19, 13, 32, 0.94);
+  backdrop-filter: blur(22px);
+  -webkit-backdrop-filter: blur(22px);
+  border: 1px solid rgba(255, 255, 255, 0.09);
+}
+
+/* Subtle custom scrollbars */
+.studio-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.24) transparent;
+}
+
+.studio-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.studio-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.studio-scroll::-webkit-scrollbar-thumb {
+  background-color: rgba(148, 163, 184, 0.24);
+  border-radius: 9999px;
+}
+
+/* Native Top-Layer Center Modals */
+dialog.studio-modal {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow-y: auto;
+}
+
+dialog.studio-modal::backdrop {
+  background: rgba(7, 5, 13, 0.78);
+  backdrop-filter: blur(6px);
+}
+
+/* Native History & Mobile Nav Drawers */
+dialog.history-drawer {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  overflow: hidden;
+}
+
+dialog.history-drawer::backdrop {
+  background: rgba(7, 5, 13, 0.74);
+  backdrop-filter: blur(6px);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  dialog.studio-modal[open] .studio-modal-card {
+    animation: modal-pop-in 200ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  dialog.history-drawer[open] .history-drawer-sheet {
+    animation: slide-in-right 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  dialog.history-drawer[open] .mobile-drawer-sheet {
+    animation: slide-in-left 220ms cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes modal-pop-in {
+    from {
+      transform: translateY(8px) scale(0.985);
+      opacity: 0;
+    }
+    to {
+      transform: translateY(0) scale(1);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(28px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-28px);
+      opacity: 0;
+    }
+    to {
+      transform: translateX(0);
+      opacity: 1;
+    }
+  }
+
+  @keyframes wave-pulse {
+    0%,
+    100% {
+      transform: scaleY(0.35);
+      opacity: 0.7;
+    }
+    50% {
+      transform: scaleY(1);
+      opacity: 1;
+    }
+  }
+
+  .animate-wave-bar {
+    animation: wave-pulse 0.95s ease-in-out infinite;
+    transform-origin: center;
+  }
+
+  @keyframes ascent-orbit-spin {
+    from {
+      transform: rotate(0deg);
+    }
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  .animate-ascent-orbit {
+    animation: ascent-orbit-spin 1.6s linear infinite;
+  }
+
+  @keyframes ascent-speaking-wave {
+    0%,
+    100% {
+      transform: scale(1);
+      opacity: 0.65;
+    }
+    50% {
+      transform: scale(1.14);
+      opacity: 0.2;
+    }
+  }
+
+  .animate-ascent-speak-wave {
+    animation: ascent-speaking-wave 1.35s ease-in-out infinite;
+  }
+
+  @keyframes ascent-mic-aura {
+    0%,
+    100% {
+      box-shadow: 0 0 0 0 rgba(168, 85, 247, 0.48);
+    }
+    50% {
+      box-shadow: 0 0 0 7px rgba(168, 85, 247, 0);
+    }
+  }
+
+  .animate-ascent-mic-aura {
+    animation: ascent-mic-aura 1.6s ease-in-out infinite;
+  }
+}
+
+.visually-hidden:where(:not(:focus-within, :active)) {
+  position: absolute !important;
+  clip-path: inset(50%) !important;
+  overflow: hidden !important;
+  width: 1px !important;
+  height: 1px !important;
+  margin: -1px !important;
+  padding: 0 !important;
+  border: 0 !important;
+  white-space: nowrap !important;
+}
+
+/* ============================================================================
+   AscentLab Appearance Modes: White (Daylight) & Beige (Warm Editorial Paper)
+   Original mode (`data-theme="original"`) uses the exact midnight-violet defaults above.
+   ============================================================================ */
+
+html[data-theme="white"] {
+  color-scheme: light;
+  --ascent-bg: #ffffff;
+  --ascent-sidebar: #f5f4fa;
+  --ascent-surface: #ffffff;
+  --ascent-surface-alt: #f2effa;
+  --ascent-surface-soft: #eae4f8;
+  --ascent-border: rgba(17, 13, 31, 0.11);
+  --ascent-border-subtle: rgba(17, 13, 31, 0.07);
+  --ascent-border-strong: rgba(17, 13, 31, 0.2);
+  --ascent-text: #110d1f;
+  --ascent-text-body: #2d2640;
+  --ascent-muted: #524b66;
+  --ascent-muted-soft: #6b647d;
+  --ascent-accent-ink: #5b21b6;
+  --ascent-accent-vivid: #7e22ce;
+  --ascent-accent-solid: #6d28d9;
+  --ascent-accent-border: rgba(109, 40, 217, 0.28);
+  --ascent-cta-gradient: linear-gradient(135deg, #6d28d9 0%, #9333ea 100%);
+  --ascent-cta-text: #ffffff;
+  --ascent-tag-bg: #f3eefd;
+  --ascent-tag-border: rgba(109, 40, 217, 0.22);
+  --ascent-pro-bg: #f3e8ff;
+  --ascent-pro-border: rgba(126, 34, 206, 0.28);
+  --ascent-pro-ink: #6b21a8;
+  --ascent-disabled-bg: #eceaf4;
+  --ascent-disabled-ink: #6b647d;
+  --ascent-disabled-icon: rgba(17, 13, 31, 0.28);
+  --ascent-separator: rgba(17, 13, 31, 0.14);
+  --ascent-glass-bg: rgba(255, 255, 255, 0.9);
+  --ascent-glass-strong-bg: rgba(250, 249, 254, 0.96);
+  --ascent-backdrop: rgba(17, 13, 31, 0.42);
+  --ascent-shadow-card: 0 10px 28px rgba(17, 13, 31, 0.07);
+  --ascent-shadow-float: 0 12px 32px rgba(17, 13, 31, 0.1);
+}
+
+html[data-theme="beige"] {
+  color-scheme: light;
+  --ascent-bg: #f3eada;
+  --ascent-sidebar: #e9dec9;
+  --ascent-surface: #f7f0e2;
+  --ascent-surface-alt: #ede2cf;
+  --ascent-surface-soft: #e3d5bc;
+  --ascent-border: rgba(94, 67, 40, 0.16);
+  --ascent-border-subtle: rgba(94, 67, 40, 0.1);
+  --ascent-border-strong: rgba(94, 67, 40, 0.28);
+  --ascent-text: #291e14;
+  --ascent-text-body: #423122;
+  --ascent-muted: #68533f;
+  --ascent-muted-soft: #7f6953;
+  --ascent-accent-ink: #8c3d1e;
+  --ascent-accent-vivid: #7a2e14;
+  --ascent-accent-solid: #9e4722;
+  --ascent-accent-border: rgba(158, 71, 34, 0.34);
+  --ascent-cta-gradient: linear-gradient(135deg, #9a4220 0%, #b8562c 100%);
+  --ascent-cta-text: #fffbf5;
+  --ascent-tag-bg: #eadcc6;
+  --ascent-tag-border: rgba(158, 71, 34, 0.26);
+  --ascent-pro-bg: #eedbc2;
+  --ascent-pro-border: rgba(158, 71, 34, 0.36);
+  --ascent-pro-ink: #7a2e14;
+  --ascent-disabled-bg: #e1d5bf;
+  --ascent-disabled-ink: #755f4a;
+  --ascent-disabled-icon: rgba(94, 67, 40, 0.34);
+  --ascent-separator: rgba(94, 67, 40, 0.2);
+  --ascent-glass-bg: rgba(247, 240, 226, 0.92);
+  --ascent-glass-strong-bg: rgba(243, 234, 218, 0.97);
+  --ascent-backdrop: rgba(41, 30, 20, 0.44);
+  --ascent-shadow-card: 0 8px 24px rgba(74, 52, 30, 0.08);
+  --ascent-shadow-float: 0 10px 28px rgba(74, 52, 30, 0.12);
+}
+
+/* Shared Light-Mode Surface, Tag, Typography & Contrast Mapping (White + Beige) */
+:is(html[data-theme="white"], html[data-theme="beige"]) body {
+  background-color: var(--ascent-bg) !important;
+  color: var(--ascent-text) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :where(button, a, input, textarea, select, [tabindex]):focus-visible {
+  outline-color: var(--ascent-accent-solid);
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .ascent-glass {
+  background: var(--ascent-glass-bg) !important;
+  border-color: var(--ascent-border) !important;
+  box-shadow: var(--ascent-shadow-card) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .ascent-glass-strong {
+  background: var(--ascent-glass-strong-bg) !important;
+  border-color: var(--ascent-border) !important;
+  box-shadow: var(--ascent-shadow-float) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) dialog.studio-modal::backdrop,
+:is(html[data-theme="white"], html[data-theme="beige"]) dialog.history-drawer::backdrop {
+  background: var(--ascent-backdrop);
+}
+
+/* Base Canvas & App Backgrounds */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="bg-[#0D0916]"],
+    [class*="bg-[#0D0A14]"],
+    [class*="bg-[#0F0C19]"]
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  background-color: var(--ascent-bg) !important;
+}
+
+/* Sidebar, Panels & Section Containers */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="bg-[#130D20]"],
+    [class*="bg-[#141022]"],
+    [class*="bg-[#151123]"],
+    [class*="bg-[#161124]"]
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  background-color: var(--ascent-sidebar) !important;
+}
+
+/* Interactive Cards, Inputs, Pills & Elevated Surfaces */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="bg-[#1a1229]"],
+    [class*="bg-[#1A1229]"],
+    [class*="bg-[#161128]"]
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  background-color: var(--ascent-surface) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="bg-[#1B1330]"],
+    [class*="bg-[#1B1530]"],
+    [class*="bg-[#1E1633]"],
+    [class*="bg-[#1E1833]"],
+    [class*="bg-[#261845]"],
+    [class*="bg-[#414361]"]
+  ):not(.preserve-dark):not(.preserve-dark *):not([role="separator"]) {
+  background-color: var(--ascent-surface-soft) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  [role="separator"][class*="bg-[#414361]"] {
+  background-color: var(--ascent-separator) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is([class*="bg-white/[0.0"], [class*="bg-white/1"]):not(.preserve-dark):not(.preserve-dark *):not([class*="bg-gradient-to-"]) {
+  background-color: var(--ascent-surface-alt) !important;
+}
+
+/* Harmonized Translucent Accent Tags, Pro Badges, Pills & Banners */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="bg-[#D946EF]/"],
+    [class*="bg-fuchsia-500/"],
+    [class*="bg-[#5F0099]/"],
+    [class*="bg-gradient-to-r"][class*="from-[#7C3AED]/"]
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  background-image: none !important;
+  background-color: var(--ascent-pro-bg) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="bg-[#7C3AED]/"],
+    [class*="bg-purple-500/"]
+  ):not(body):not(.preserve-dark):not(.preserve-dark *):not([class*="selection:bg-"]) {
+  background-color: var(--ascent-tag-bg) !important;
+}
+
+/* Solid Small Accent Dots & Indicators (e.g. Auto-Respond dot, Topic dot, Chart dot) */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(.bg-\[\#D946EF\], .bg-\[\#A855F7\]):not(.preserve-dark):not(.preserve-dark *) {
+  background-color: var(--ascent-accent-solid) !important;
+  box-shadow: none !important;
+}
+
+/* Soften Ambient Blur Glows in Pricing Hero on Beige */
+html[data-theme="beige"] [class*="blur-3xl"][class*="from-[#7C3AED]"] {
+  background-image: radial-gradient(
+    circle,
+    rgba(184, 86, 44, 0.18) 0%,
+    rgba(232, 210, 178, 0.08) 55%,
+    transparent 75%
+  ) !important;
+}
+
+/* Hairline Neutral Borders & Dividers */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="border-white/[0.06]"],
+    [class*="border-white/[0.08]"],
+    [class*="border-white/[0.1]"],
+    [class*="border-white/[0.12]"],
+    [class*="border-white/[0.16]"],
+    [class*="border-white/[0.2]"],
+    [class*="border-white/25"],
+    [class*="border-[#C084FC]/"],
+    [class*="border-[#414361]"]
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  border-color: var(--ascent-border) !important;
+}
+
+/* Accent & Tag Borders (Warm Terracotta on Beige, Refined Violet on White) */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="border-purple-400/"],
+    [class*="border-[#7C3AED]/"],
+    [class*="border-[#A855F7]/"],
+    [class*="border-[#C4B5FD]/"]
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  border-color: var(--ascent-accent-border) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="border-[#D946EF]/"],
+    [class*="border-fuchsia-"]
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  border-color: var(--ascent-pro-border) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(.border-\[\#7C3AED\], .border-\[\#D946EF\]):not(.preserve-dark):not(.preserve-dark *) {
+  border-color: var(--ascent-accent-solid) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="ring-[#7C3AED]"],
+    [class*="ring-[#D946EF]"]
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  --tw-ring-color: var(--ascent-accent-solid) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is([class*="ring-[#0D0A14]"], [class*="ring-[#1a1229]"]):not(.preserve-dark):not(.preserve-dark *) {
+  --tw-ring-color: var(--ascent-bg) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  [class*="divide-white/"]:not(.preserve-dark):not(.preserve-dark *) > :not(:first-child) {
+  border-color: var(--ascent-border-subtle) !important;
+}
+
+/* Primary & Secondary Typography */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(.text-white, [class*="text-white/"], [class*="text-[#F8FAFC]"], [class*="text-[#E2E8F0]"]) {
+  color: var(--ascent-text) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  [class*="text-[#CBD5E1]"] {
+  color: var(--ascent-text-body) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is([class*="text-[#94A3B8]"], [class*="text-[#9CA3AF]"]) {
+  color: var(--ascent-muted) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  [class*="text-[#64748B]"] {
+  color: var(--ascent-muted-soft) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  [class*="text-[#414361]"] {
+  color: var(--ascent-disabled-icon) !important;
+}
+
+/* Accent & Tag Ink -> Harmonious Deep Violet (White) / Deep Terracotta (Beige) */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="text-[#C4B5FD]"],
+    [class*="text-[#E9D5FF]"],
+    [class*="text-[#F3E8FF]"],
+    [class*="text-[#A855F7]"],
+    [class*="text-[#7C3AED]"],
+    .text-purple-200,
+    .text-purple-300
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  color: var(--ascent-accent-ink) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is([class*="text-[#F5D0FE]"], [class*="text-[#D946EF]"]):not(.preserve-dark):not(.preserve-dark *) {
+  color: var(--ascent-accent-vivid) !important;
+}
+
+/* Semantic Status Text (Emerald, Amber, Rose, Sky) -> Daylight Accessible Contrast */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(.text-emerald-100, .text-emerald-200, .text-emerald-300, .text-emerald-400) {
+  color: #047857 !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(.text-amber-100, .text-amber-200, .text-amber-300) {
+  color: #9a3412 !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(.text-rose-100, .text-rose-200, .text-rose-300, .text-rose-400) {
+  color: #be123c !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(.text-sky-200, .text-sky-300, [class*="text-[#38BDF8]"]) {
+  color: #0369a1 !important;
+}
+
+/* Active Sidebar Link -> Let Framer Motion sliding pill own the highlight fill */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  nav a[aria-current="page"]:not(.preserve-dark) {
+  background-color: transparent !important;
+  border-color: transparent !important;
+  color: var(--ascent-text) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  [role="group"] button[aria-pressed="true"]:not(.preserve-dark):not([class*="bg-gradient-to-"]) {
+  background-color: var(--ascent-surface-soft) !important;
+  border-color: var(--ascent-accent-border) !important;
+  color: var(--ascent-accent-vivid) !important;
+}
+
+/* Unchecked Toggle Switches -> Clear Track Behind White Thumb */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  button[role="switch"][aria-checked="false"]:not(.preserve-dark) {
+  background-color: var(--ascent-border-strong) !important;
+  border-color: var(--ascent-border-strong) !important;
+}
+
+/* Primary Solid CTA Buttons, Active Toggles & Active Pen/Eraser Controls */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    .bg-\[\#7C3AED\],
+    [class*="bg-gradient-to-r"][class*="from-[#7C3AED]"]:not([class*="bg-clip-text"]):not([class*="from-[#7C3AED]/"]),
+    [class*="bg-gradient-to-br"][class*="from-[#7C3AED]"]:not([class*="bg-clip-text"]):not([class*="from-[#7C3AED]/"]),
+    [class*="bg-gradient-to-r"][class*="from-[#5F0099]"]:not([class*="bg-clip-text"]):not([class*="from-[#5F0099]/"]),
+    [class*="bg-gradient-to-br"][class*="from-[#5F0099]"]:not([class*="bg-clip-text"]):not([class*="from-[#5F0099]/"])
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  background-image: var(--ascent-cta-gradient) !important;
+  background-color: var(--ascent-accent-solid) !important;
+  border-color: transparent !important;
+  color: var(--ascent-cta-text) !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.1) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    .bg-rose-600,
+    .bg-emerald-600
+  ):not(.preserve-dark):not(.preserve-dark *) {
+  color: #ffffff !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    .bg-\[\#7C3AED\],
+    .bg-rose-600,
+    .bg-emerald-600,
+    [class*="bg-gradient-to-r"][class*="from-[#7C3AED]"]:not([class*="bg-clip-text"]):not([class*="from-[#7C3AED]/"]),
+    [class*="bg-gradient-to-br"][class*="from-[#7C3AED]"]:not([class*="bg-clip-text"]):not([class*="from-[#7C3AED]/"]),
+    [class*="bg-gradient-to-r"][class*="from-[#5F0099]"]:not([class*="bg-clip-text"]):not([class*="from-[#5F0099]/"]),
+    [class*="bg-gradient-to-br"][class*="from-[#5F0099]"]:not([class*="bg-clip-text"]):not([class*="from-[#5F0099]/"])
+  ):not(.preserve-dark):not(.preserve-dark *)
+  * {
+  color: inherit !important;
+}
+
+/* Crisp Legible Disabled States on Primary CTA & Secondary Buttons in Light Themes */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    .bg-\[\#7C3AED\],
+    [class*="bg-gradient-to-r"][class*="from-[#7C3AED]"]:not([class*="bg-clip-text"]):not([class*="from-[#7C3AED]/"]),
+    [class*="bg-gradient-to-br"][class*="from-[#7C3AED]"]:not([class*="bg-clip-text"]):not([class*="from-[#7C3AED]/"]),
+    [class*="bg-gradient-to-r"][class*="from-[#5F0099]"]:not([class*="bg-clip-text"]):not([class*="from-[#5F0099]/"]),
+    [class*="bg-gradient-to-br"][class*="from-[#5F0099]"]:not([class*="bg-clip-text"]):not([class*="from-[#5F0099]/"])
+  ):disabled:not(.preserve-dark) {
+  background-image: none !important;
+  background-color: var(--ascent-disabled-bg) !important;
+  border: 1px solid var(--ascent-border) !important;
+  color: var(--ascent-disabled-ink) !important;
+  opacity: 1 !important;
+  box-shadow: none !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"])
+  button:disabled:not(.preserve-dark):not([class*="bg-gradient-to-"]):not(.bg-\[\#7C3AED\]) {
+  opacity: 0.68 !important;
+}
+
+/* Protect Dark Hero Overlay & Miniature Theme Preview Swatches */
+:is(html[data-theme="white"], html[data-theme="beige"]) .preserve-dark .text-white,
+:is(html[data-theme="white"], html[data-theme="beige"]) .preserve-dark [class*="text-[#F8FAFC]"] {
+  color: #ffffff !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .preserve-dark [class*="text-[#CBD5E1]"],
+:is(html[data-theme="white"], html[data-theme="beige"]) .preserve-dark [class*="text-[#94A3B8]"],
+:is(html[data-theme="white"], html[data-theme="beige"]) .preserve-dark [class*="text-[#9CA3AF]"] {
+  color: #cbd5e1 !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .preserve-dark [class*="text-[#64748B]"] {
+  color: #94a3b8 !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .preserve-dark [class*="text-[#C4B5FD]"] {
+  color: #c4b5fd !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .preserve-dark [class*="text-[#F5D0FE]"] {
+  color: #f5d0fe !important;
+}
+
+/* Render pastel gradient text headlines in crisp theme accent ink on light backgrounds */
+:is(html[data-theme="white"], html[data-theme="beige"]) [class*="bg-clip-text"] {
+  background-image: none !important;
+  -webkit-background-clip: border-box !important;
+  background-clip: border-box !important;
+  color: var(--ascent-accent-ink) !important;
+}
+
+/* Soften dark drop shadows on light backgrounds */
+:is(html[data-theme="white"], html[data-theme="beige"])
+  :is(
+    [class*="shadow-[0_24px_60px"],
+    [class*="shadow-[0_18px_50px"],
+    [class*="shadow-[0_20px_50px"],
+    [class*="shadow-[0_28px_80px"],
+    [class*="shadow-[0_12px_40px"],
+    [class*="shadow-[0_14px_36px"],
+    [class*="shadow-[0_8px_24px"]
+  ):not(.preserve-dark) {
+  box-shadow: var(--ascent-shadow-float) !important;
+}
+
+/* Native <option> readability in light themes */
+:is(html[data-theme="white"], html[data-theme="beige"]) select option {
+  background-color: var(--ascent-surface) !important;
+  color: var(--ascent-text) !important;
+}
+
+/* Placeholder readability */
+:is(html[data-theme="white"], html[data-theme="beige"]) input::placeholder,
+:is(html[data-theme="white"], html[data-theme="beige"]) textarea::placeholder {
+  color: var(--ascent-muted-soft) !important;
+  opacity: 0.92;
+}
+
+/* ============================================================================
+   LEADERBOARD PRESTIGE AURAS: SHINING OWNER (SOLAR GOLD) & ADMIN (CYBER CYAN)
+   Explicitly layered after White & Beige overrides so metallic shine, halo
+   rings, and glowing surfaces stay unmistakable across all 3 appearance modes.
+   ============================================================================ */
+
+@keyframes role-shine-sweep {
+  0% {
+    transform: translateX(-140%) skewX(-24deg);
+  }
+  55%,
+  100% {
+    transform: translateX(260%) skewX(-24deg);
+  }
+}
+
+@keyframes role-text-shimmer {
+  0% {
+    background-position: 0% 50%;
+  }
+  100% {
+    background-position: 220% 50%;
+  }
+}
+
+@keyframes role-halo-spin {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes role-owner-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(251, 191, 36, 0.55),
+      0 14px 44px rgba(245, 158, 11, 0.24),
+      0 0 28px rgba(253, 224, 71, 0.16);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(253, 224, 71, 0.85),
+      0 18px 54px rgba(245, 158, 11, 0.38),
+      0 0 38px rgba(253, 224, 71, 0.28);
+  }
+}
+
+@keyframes role-admin-breathe {
+  0%,
+  100% {
+    box-shadow:
+      0 0 0 1px rgba(34, 211, 238, 0.52),
+      0 14px 44px rgba(6, 182, 212, 0.22),
+      0 0 26px rgba(56, 189, 248, 0.16);
+  }
+  50% {
+    box-shadow:
+      0 0 0 1px rgba(103, 232, 249, 0.85),
+      0 18px 54px rgba(14, 165, 233, 0.34),
+      0 0 36px rgba(34, 211, 238, 0.26);
+  }
+}
+
+/* Gleaming Metallic Title Badges */
+.role-badge-owner,
+:is(html[data-theme="white"], html[data-theme="beige"]) .role-badge-owner {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(254, 240, 138, 0.9) !important;
+  background-image: linear-gradient(
+    115deg,
+    #f59e0b 0%,
+    #fde68a 28%,
+    #fbbf24 52%,
+    #fef08a 76%,
+    #d97706 100%
+  ) !important;
+  background-size: 200% 100%;
+  color: #1f1302 !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 18px rgba(245, 158, 11, 0.55),
+    inset 0 1px 0 rgba(255, 255, 255, 0.7) !important;
+}
+
+.role-badge-owner *,
+:is(html[data-theme="white"], html[data-theme="beige"]) .role-badge-owner * {
+  color: #1f1302 !important;
+}
+
+.role-badge-admin,
+:is(html[data-theme="white"], html[data-theme="beige"]) .role-badge-admin {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  border-radius: 9999px;
+  border: 1px solid rgba(165, 243, 252, 0.92) !important;
+  background-image: linear-gradient(
+    115deg,
+    #0284c7 0%,
+    #67e8f9 28%,
+    #22d3ee 50%,
+    #a5f3fc 74%,
+    #2563eb 100%
+  ) !important;
+  background-size: 200% 100%;
+  color: #031d2c !important;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  box-shadow:
+    0 0 16px rgba(6, 182, 212, 0.52),
+    inset 0 1px 0 rgba(255, 255, 255, 0.72) !important;
+}
+
+.role-badge-admin *,
+:is(html[data-theme="white"], html[data-theme="beige"]) .role-badge-admin * {
+  color: #031d2c !important;
+}
+
+.role-badge-owner::after,
+.role-badge-admin::after {
+  content: "";
+  position: absolute;
+  inset: -40% auto -40% 0;
+  width: 45%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.85) 50%,
+    transparent 100%
+  );
+  animation: role-shine-sweep 2.8s ease-in-out infinite;
+  pointer-events: none;
+}
+
+/* Shimmering Display Names */
+.role-name-owner {
+  background-image: linear-gradient(
+    90deg,
+    #fef08a 0%,
+    #fbbf24 25%,
+    #fffbeb 50%,
+    #f59e0b 75%,
+    #fef08a 100%
+  ) !important;
+  background-size: 220% auto;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: role-text-shimmer 3.6s linear infinite;
+  filter: drop-shadow(0 0 10px rgba(251, 191, 36, 0.35));
+}
+
+.role-name-admin {
+  background-image: linear-gradient(
+    90deg,
+    #a5f3fc 0%,
+    #38bdf8 25%,
+    #f0f9ff 50%,
+    #22d3ee 75%,
+    #a5f3fc 100%
+  ) !important;
+  background-size: 220% auto;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  animation: role-text-shimmer 3.8s linear infinite;
+  filter: drop-shadow(0 0 10px rgba(34, 211, 238, 0.32));
+}
+
+/* High-contrast shimmering jewel text in White & Beige modes */
+:is(html[data-theme="white"], html[data-theme="beige"]) .role-name-owner {
+  background-image: linear-gradient(
+    90deg,
+    #92400e 0%,
+    #d97706 30%,
+    #f59e0b 50%,
+    #b45309 70%,
+    #92400e 100%
+  ) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: none;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .role-name-admin {
+  background-image: linear-gradient(
+    90deg,
+    #075985 0%,
+    #0284c7 30%,
+    #0891b2 50%,
+    #1d4ed8 75%,
+    #075985 100%
+  ) !important;
+  -webkit-background-clip: text !important;
+  background-clip: text !important;
+  color: transparent !important;
+  filter: none;
+}
+
+/* Rotating Radiant Conic Halo around Avatars */
+.role-avatar-halo {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 9999px;
+  padding: 3px;
+}
+
+.role-avatar-halo::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 9999px;
+  animation: role-halo-spin 5s linear infinite;
+  pointer-events: none;
+}
+
+.role-avatar-halo-owner::before {
+  background: conic-gradient(
+    from 0deg,
+    #f59e0b,
+    #fef08a,
+    #fbbf24,
+    #ffffff,
+    #d97706,
+    #fde047,
+    #f59e0b
+  );
+  box-shadow: 0 0 22px rgba(251, 191, 36, 0.6);
+}
+
+.role-avatar-halo-admin::before {
+  background: conic-gradient(
+    from 0deg,
+    #0284c7,
+    #a5f3fc,
+    #22d3ee,
+    #ffffff,
+    #3b82f6,
+    #67e8f9,
+    #0284c7
+  );
+  box-shadow: 0 0 20px rgba(34, 211, 238, 0.55);
+}
+
+.role-avatar-halo > .role-avatar-inner {
+  position: relative;
+  z-index: 1;
+  border-radius: 9999px;
+  padding: 2px;
+  background-color: var(--ascent-sidebar);
+}
+
+/* Illuminated Podium & Modal Cards */
+.role-card-owner {
+  border-color: rgba(251, 191, 36, 0.72) !important;
+  background-image:
+    radial-gradient(
+      circle at 50% -10%,
+      rgba(251, 191, 36, 0.28) 0%,
+      rgba(245, 158, 11, 0.08) 42%,
+      transparent 72%
+    ) !important;
+  animation: role-owner-breathe 3.6s ease-in-out infinite;
+}
+
+.role-card-admin {
+  border-color: rgba(34, 211, 238, 0.68) !important;
+  background-image:
+    radial-gradient(
+      circle at 50% -10%,
+      rgba(34, 211, 238, 0.26) 0%,
+      rgba(59, 130, 246, 0.09) 42%,
+      transparent 72%
+    ) !important;
+  animation: role-admin-breathe 3.8s ease-in-out infinite;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .role-card-owner {
+  background-color: var(--ascent-surface) !important;
+  border-color: rgba(217, 119, 6, 0.7) !important;
+  background-image:
+    radial-gradient(
+      circle at 50% -10%,
+      rgba(251, 191, 36, 0.24) 0%,
+      rgba(245, 158, 11, 0.08) 48%,
+      transparent 76%
+    ) !important;
+  box-shadow:
+    0 12px 32px rgba(217, 119, 6, 0.16),
+    inset 0 1px 0 rgba(254, 243, 199, 0.85) !important;
+}
+
+:is(html[data-theme="white"], html[data-theme="beige"]) .role-card-admin {
+  background-color: var(--ascent-surface) !important;
+  border-color: rgba(2, 132, 199, 0.62) !important;
+  background-image:
+    radial-gradient(
+      circle at 50% -10%,
+      rgba(34, 211, 238, 0.2) 0%,
+      rgba(59, 130, 246, 0.07) 48%,
+      transparent 76%
+    ) !important;
+  box-shadow:
+    0 12px 32px rgba(2, 132, 199, 0.15),
+    inset 0 1px 0 rgba(224, 242, 254, 0.85) !important;
+}
+
+.role-card-sheen {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+  border-radius: inherit;
+}
+
+.role-card-sheen::after {
+  content: "";
+  position: absolute;
+  top: -30%;
+  bottom: -30%;
+  left: 0;
+  width: 34%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.12) 50%,
+    transparent 100%
+  );
+  animation: role-shine-sweep 5.2s ease-in-out infinite;
+}
+
+/* Luminous Ranked List Rows */
+.role-row-owner {
+  position: relative;
+  border-left: 3px solid #f59e0b !important;
+  background-image: linear-gradient(
+    90deg,
+    rgba(245, 158, 11, 0.16) 0%,
+    rgba(251, 191, 36, 0.05) 38%,
+    transparent 85%
+  ) !important;
+}
+
+.role-row-owner:hover {
+  background-image: linear-gradient(
+    90deg,
+    rgba(245, 158, 11, 0.24) 0%,
+    rgba(251, 191, 36, 0.09) 45%,
+    rgba(245, 158, 11, 0.03) 90%
+  ) !important;
+}
+
+.role-row-admin {
+  position: relative;
+  border-left: 3px solid #06b6d4 !important;
+  background-image: linear-gradient(
+    90deg,
+    rgba(6, 182, 212, 0.16) 0%,
+    rgba(56, 189, 248, 0.05) 38%,
+    transparent 85%
+  ) !important;
+}
+
+.role-row-admin:hover {
+  background-image: linear-gradient(
+    90deg,
+    rgba(6, 182, 212, 0.24) 0%,
+    rgba(56, 189, 248, 0.09) 45%,
+    rgba(59, 130, 246, 0.03) 90%
+  ) !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .role-badge-owner::after,
+  .role-badge-admin::after,
+  .role-name-owner,
+  .role-name-admin,
+  .role-avatar-halo::before,
+  .role-card-owner,
+  .role-card-admin,
+  .role-card-sheen::after,
+  .custom-title-shining::after,
+  .custom-title-prism-flow {
+    animation: none !important;
+  }
+}
+
+/* ============================================================================
+   ADMIN-GRANTED CUSTOM STUDENT TITLES (RUBY, DIAMOND, EMERALD, CUSTOM + FONTS)
+   ============================================================================ */
+
+@keyframes custom-title-flow {
+  0% {
+    background-position: 0% 50%;
+  }
+  50% {
+    background-position: 100% 50%;
+  }
+  100% {
+    background-position: 0% 50%;
+  }
+}
+
+.custom-title-pill,
+:is(html[data-theme="white"], html[data-theme="beige"]) .custom-title-pill {
+  position: relative;
+  overflow: hidden;
+  display: inline-flex;
+  align-items: center;
+  border-radius: 9999px;
+  border: 1px solid var(--ct-border, rgba(255, 255, 255, 0.5)) !important;
+  background-image: var(--ct-bg) !important;
+  background-size: 200% 100%;
+  color: var(--ct-ink, #ffffff) !important;
+  box-shadow: var(--ct-glow, none) !important;
+  line-height: 1.3;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+.custom-title-pill *,
+:is(html[data-theme="white"], html[data-theme="beige"]) .custom-title-pill * {
+  color: var(--ct-ink, #ffffff) !important;
+}
+
+.custom-title-shining::after {
+  content: "";
+  position: absolute;
+  inset: -45% auto -45% 0;
+  width: 44%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.82) 50%,
+    transparent 100%
+  );
+  animation: role-shine-sweep 2.9s ease-in-out infinite;
+  pointer-events: none;
+}
+
+.custom-title-prism-flow {
+  background-size: 260% 260% !important;
+  animation: custom-title-flow 4.2s ease infinite;
+}
+
+/* 6 Selectable Title Font Styles (Шрифты) */
+.custom-title-font-display {
+  font-family: var(--font-display), "Plus Jakarta Sans", ui-sans-serif, system-ui, sans-serif;
+  font-weight: 800;
+  letter-spacing: 0.04em;
+}
+
+.custom-title-font-serif {
+  font-family: Georgia, Cambria, "Times New Roman", Times, serif;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+}
+
+.custom-title-font-mono {
+  font-family: var(--font-mono), "JetBrains Mono", ui-monospace, monospace;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.custom-title-font-condensed {
+  font-family: var(--font-display), "Plus Jakarta Sans", ui-sans-serif, sans-serif;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.13em;
+}
+
+.custom-title-font-italic {
+  font-family: Georgia, "Palatino Linotype", "Book Antiqua", Palatino, serif;
+  font-style: italic;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+.custom-title-font-arcane {
+  font-family: "Palatino Linotype", "Book Antiqua", Georgia, serif;
+  font-weight: 800;
+  font-variant: small-caps;
+  letter-spacing: 0.12em;
+}
+
+/* ============================================================================
+   GPU-COMPOSITED SHIMMER SKELETONS & THINKING WAVE
+   ============================================================================ */
+
+@keyframes ascent-shimmer {
+  0% {
+    transform: translateX(-120%) skewX(-20deg);
+  }
+  100% {
+    transform: translateX(220%) skewX(-20deg);
+  }
+}
+
+.ascent-skeleton {
+  position: relative;
+  overflow: hidden;
+  background-color: rgba(255, 255, 255, 0.055);
+}
+
+.ascent-skeleton::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 65%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(196, 181, 253, 0.11) 45%,
+    rgba(217, 70, 239, 0.09) 55%,
+    transparent 100%
+  );
+  animation: ascent-shimmer 1.65s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+html[data-theme="white"] .ascent-skeleton {
+  background-color: rgba(15, 23, 42, 0.065) !important;
+}
+
+html[data-theme="white"] .ascent-skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(124, 58, 237, 0.12) 50%,
+    transparent 100%
+  );
+}
+
+html[data-theme="beige"] .ascent-skeleton {
+  background-color: rgba(94, 67, 40, 0.09) !important;
+}
+
+html[data-theme="beige"] .ascent-skeleton::after {
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(154, 66, 32, 0.14) 50%,
+    transparent 100%
+  );
+}
+
+.ascent-thinking-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.ascent-thinking-shimmer::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 55%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(217, 70, 239, 0.16) 50%,
+    transparent 100%
+  );
+  animation: ascent-shimmer 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ascent-skeleton::after,
+  .ascent-thinking-shimmer::after,
+  .ascent-crystal-float,
+  .ascent-crystal-halo,
+  .ascent-crystal-rays,
+  .ascent-crystal-shine,
+  .ascent-crystal-sparkle,
+  .ascent-rising-mote,
+  .ascent-aurora-left,
+  .ascent-aurora-right,
+  .ascent-border-beam-spinner,
+  .ascent-cta-sheen::after {
+    animation: none !important;
+  }
+
+  .ascent-skeleton::after,
+  .ascent-thinking-shimmer::after,
+  .ascent-cta-sheen::after {
+    opacity: 0 !important;
+  }
+}
+
+/* ============================================================================
+   CONTINUOUS HOME HERO CRYSTAL & AMBIENT ENERGY ANIMATIONS (GPU-COMPOSITED)
+   ============================================================================ */
+
+@keyframes ascent-crystal-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0px, 0) rotate(-1.6deg) scale(1);
+  }
+  50% {
+    transform: translate3d(0, -8px, 0) rotate(1.8deg) scale(1.045);
+  }
+}
+
+.ascent-crystal-float {
+  animation: ascent-crystal-float 4.2s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes ascent-crystal-halo {
+  0%,
+  100% {
+    transform: scale(0.92);
+    opacity: 0.48;
+  }
+  50% {
+    transform: scale(1.18);
+    opacity: 0.92;
+  }
+}
+
+.ascent-crystal-halo {
+  animation: ascent-crystal-halo 3.6s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes ascent-crystal-rays {
+  from {
+    transform: rotate(0deg) scale(1);
+  }
+  50% {
+    transform: rotate(180deg) scale(1.08);
+  }
+  to {
+    transform: rotate(360deg) scale(1);
+  }
+}
+
+.ascent-crystal-rays {
+  animation: ascent-crystal-rays 26s linear infinite;
+  will-change: transform;
+}
+
+@keyframes ascent-crystal-shine {
+  0%,
+  52% {
+    transform: translateX(-20px) skewX(-22deg);
+    opacity: 0;
+  }
+  62% {
+    opacity: 0.95;
+  }
+  84% {
+    transform: translateX(155px) skewX(-22deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translateX(155px) skewX(-22deg);
+    opacity: 0;
+  }
+}
+
+.ascent-crystal-shine {
+  animation: ascent-crystal-shine 3.4s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes ascent-crystal-sparkle {
+  0%,
+  100% {
+    transform: scale(0.35) rotate(0deg);
+    opacity: 0.15;
+  }
+  50% {
+    transform: scale(1.15) rotate(45deg);
+    opacity: 1;
+  }
+}
+
+.ascent-crystal-sparkle {
+  animation: ascent-crystal-sparkle 2.8s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes ascent-rising-mote {
+  0% {
+    transform: translate3d(0, 14px, 0) scale(0.7);
+    opacity: 0;
+  }
+  20% {
+    opacity: 0.78;
+  }
+  80% {
+    opacity: 0.55;
+  }
+  100% {
+    transform: translate3d(8px, -78px, 0) scale(1.05);
+    opacity: 0;
+  }
+}
+
+.ascent-rising-mote {
+  animation: ascent-rising-mote 7.5s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes ascent-aurora-left {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1);
+    opacity: 0.28;
+  }
+  50% {
+    transform: translate3d(38px, 14px, 0) scale(1.14);
+    opacity: 0.46;
+  }
+}
+
+.ascent-aurora-left {
+  animation: ascent-aurora-left 15s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes ascent-aurora-right {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale(1.06);
+    opacity: 0.26;
+  }
+  50% {
+    transform: translate3d(-34px, 16px, 0) scale(0.94);
+    opacity: 0.44;
+  }
+}
+
+.ascent-aurora-right {
+  animation: ascent-aurora-right 18s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Linear/Vercel-style continuous conic border beam on Home Launch Card */
+@keyframes ascent-border-beam-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ascent-border-beam-wrap {
+  position: relative;
+  border-radius: 1rem;
+  padding: 1px;
+  overflow: hidden;
+}
+
+.ascent-border-beam-spinner {
+  position: absolute;
+  inset: -140%;
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 275deg,
+    rgba(124, 58, 237, 0.55) 315deg,
+    rgba(217, 70, 239, 0.92) 342deg,
+    rgba(245, 208, 254, 0.85) 352deg,
+    transparent 360deg
+  );
+  animation: ascent-border-beam-spin 7.5s linear infinite;
+  will-change: transform;
+  pointer-events: none;
+}
+
+html[data-theme="white"] .ascent-border-beam-spinner {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 280deg,
+    rgba(109, 40, 217, 0.42) 320deg,
+    rgba(147, 51, 234, 0.78) 348deg,
+    transparent 360deg
+  );
+}
+
+html[data-theme="beige"] .ascent-border-beam-spinner {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 280deg,
+    rgba(154, 66, 32, 0.45) 320deg,
+    rgba(184, 86, 44, 0.82) 348deg,
+    transparent 360deg
+  );
+}
+
+/* Continuous gentle sheen sweep across enabled primary Start Session CTA */
+@keyframes ascent-cta-sheen-sweep {
+  0%,
+  66% {
+    transform: translateX(-140%) skewX(-22deg);
+  }
+  100% {
+    transform: translateX(260%) skewX(-22deg);
+  }
+}
+
+.ascent-cta-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.ascent-cta-sheen::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: 48%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.28) 50%,
+    transparent 100%
+  );
+  animation: ascent-cta-sheen-sweep 4.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  pointer-events: none;
+}
+
+/* ============================================================================
+   SEASONAL WINTER & CHRISTMAS EDITION (Google-grade frosted minimalism)
+   Toggle via `STUDIO_CONFIG.seasonalTheme.christmasEnabled`
+   ============================================================================ */
+
+@keyframes ascent-snow-fall-a {
+  0% {
+    transform: translate3d(0, -8vh, 0);
+  }
+  50% {
+    transform: translate3d(18px, 52vh, 0);
+  }
+  100% {
+    transform: translate3d(-10px, 108vh, 0);
+  }
+}
+
+@keyframes ascent-snow-fall-b {
+  0% {
+    transform: translate3d(0, -8vh, 0);
+  }
+  50% {
+    transform: translate3d(-20px, 54vh, 0);
+  }
+  100% {
+    transform: translate3d(12px, 108vh, 0);
+  }
+}
+
+.ascent-snowflake {
+  position: absolute;
+  top: -12px;
+  border-radius: 9999px;
+  background: radial-gradient(
+    circle,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(224, 242, 254, 0.65) 60%,
+    transparent 100%
+  );
+  box-shadow: 0 0 8px rgba(186, 230, 253, 0.45);
+  will-change: transform;
+}
+
+.ascent-snowflake-gold {
+  background: radial-gradient(
+    circle,
+    rgba(254, 243, 199, 0.95) 0%,
+    rgba(253, 230, 138, 0.55) 62%,
+    transparent 100%
+  );
+  box-shadow: 0 0 9px rgba(253, 230, 138, 0.5);
+}
+
+html[data-theme="white"] .ascent-snowflake {
+  background: radial-gradient(
+    circle,
+    rgba(124, 58, 237, 0.45) 0%,
+    rgba(56, 189, 248, 0.28) 65%,
+    transparent 100%
+  );
+  box-shadow: 0 0 6px rgba(124, 58, 237, 0.2);
+}
+
+html[data-theme="beige"] .ascent-snowflake {
+  background: radial-gradient(
+    circle,
+    rgba(255, 252, 245, 0.95) 0%,
+    rgba(217, 155, 92, 0.4) 65%,
+    transparent 100%
+  );
+  box-shadow: 0 0 6px rgba(154, 66, 32, 0.18);
+}
+
+.ascent-snow-drift-a {
+  animation-name: ascent-snow-fall-a;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.ascent-snow-drift-b {
+  animation-name: ascent-snow-fall-b;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+@keyframes ascent-snowflake-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ascent-snowflake-spin {
+  animation: ascent-snowflake-spin 16s linear infinite;
+  will-change: transform;
+}
+
+@keyframes ascent-winter-aurora-drift {
+  0%,
+  100% {
+    transform: translate3d(-4%, 0, 0) scaleY(1);
+    opacity: 0.3;
+  }
+  50% {
+    transform: translate3d(4%, 6px, 0) scaleY(1.12);
+    opacity: 0.52;
+  }
+}
+
+.ascent-winter-aurora {
+  animation: ascent-winter-aurora-drift 14s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.ascent-winter-frost-rim::before {
+  content: "";
+  position: absolute;
+  inset-inline: 14%;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(186, 230, 253, 0.65) 32%,
+    rgba(255, 255, 255, 0.88) 50%,
+    rgba(253, 230, 138, 0.6) 68%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.ascent-border-beam-winter {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg,
+    transparent 268deg,
+    rgba(56, 189, 248, 0.55) 304deg,
+    rgba(255, 255, 255, 0.85) 328deg,
+    rgba(253, 230, 138, 0.85) 346deg,
+    rgba(217, 70, 239, 0.7) 354deg,
+    transparent 360deg
+  );
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ascent-snowflake,
+  .ascent-snowflake-crystal,
+  .ascent-snowflake-spin,
+  .ascent-winter-aurora,
+  .ascent-fairy-bulb,
+  .ascent-santa-sleigh {
+    animation: none !important;
+  }
+}
+
+.ascent-snowflake-crystal {
+  position: absolute;
+  top: -16px;
+  color: rgba(224, 242, 254, 0.9);
+  filter: drop-shadow(0 0 4px rgba(186, 230, 253, 0.55));
+  will-change: transform;
+}
+
+html[data-theme="white"] .ascent-snowflake-crystal {
+  color: rgba(109, 40, 217, 0.48);
+}
+
+html[data-theme="beige"] .ascent-snowflake-crystal {
+  color: rgba(154, 66, 32, 0.42);
+}
+
+@keyframes ascent-fairy-twinkle {
+  0%,
+  100% {
+    opacity: 0.48;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+
+.ascent-fairy-bulb {
+  animation: ascent-fairy-twinkle 2.4s ease-in-out infinite;
+  will-change: opacity;
+}
+
+@keyframes ascent-sleigh-glide {
+  0% {
+    transform: translate3d(-180px, 12px, 0) rotate(-3deg);
+    opacity: 0;
+  }
+  6% {
+    opacity: 0.85;
+  }
+  26% {
+    transform: translate3d(52vw, -10px, 0) rotate(-1deg);
+    opacity: 0.9;
+  }
+  44% {
+    transform: translate3d(105vw, 6px, 0) rotate(2deg);
+    opacity: 0;
+  }
+  100% {
+    transform: translate3d(105vw, 6px, 0);
+    opacity: 0;
+  }
+}
+
+.ascent-santa-sleigh {
+  animation: ascent-sleigh-glide 24s cubic-bezier(0.35, 0.05, 0.65, 0.95) infinite;
+  will-change: transform, opacity;
+}
+
+/* ============================================================================
+   LIQUID INK DAY / NIGHT TRANSITION (View Transitions API + Organic SVG Splash)
+   ============================================================================ */
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+/* Day -> Night: Big ink drop pours out from button & covers the entire screen */
+html[data-ink-transition="to-night"]::view-transition-old(root) {
+  z-index: 1;
+}
+
+html[data-ink-transition="to-night"]::view-transition-new(root) {
+  z-index: 2;
+  animation: ascent-ink-clip-expand 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+/* Night -> Day: Exact reverse — dark liquid ink contracts right back into the button */
+html[data-ink-transition="to-day"]::view-transition-new(root) {
+  z-index: 1;
+}
+
+html[data-ink-transition="to-day"]::view-transition-old(root) {
+  z-index: 2;
+  animation: ascent-ink-clip-retract 0.74s cubic-bezier(0.55, 0, 0.25, 1) forwards;
+}
+
+@keyframes ascent-ink-clip-expand {
+  0% {
+    clip-path: circle(0px at var(--ink-x, 120px) var(--ink-y, 64px));
+  }
+  100% {
+    clip-path: circle(var(--ink-r, 1800px) at var(--ink-x, 120px) var(--ink-y, 64px));
+  }
+}
+
+@keyframes ascent-ink-clip-retract {
+  0% {
+    clip-path: circle(var(--ink-r, 1800px) at var(--ink-x, 120px) var(--ink-y, 64px));
+  }
+  100% {
+    clip-path: circle(0px at var(--ink-x, 120px) var(--ink-y, 64px));
+  }
+}
+
+/* Organic Multi-Lobe Liquid Ink Wavefront Ring & Trailing Droplets */
+@keyframes ascent-ink-wave-expand-kf {
+  0% {
+    transform: scale(0.01) rotate(-18deg);
+    opacity: 0.95;
+  }
+  18% {
+    transform: scale(0.24) rotate(-6deg);
+    opacity: 1;
+  }
+  72% {
+    transform: scale(0.92) rotate(12deg);
+    opacity: 0.82;
+  }
+  100% {
+    transform: scale(1.16) rotate(24deg);
+    opacity: 0;
+  }
+}
+
+.ascent-ink-wave-expand {
+  animation: ascent-ink-wave-expand-kf 0.78s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes ascent-ink-wave-retract-kf {
+  0% {
+    transform: scale(1.14) rotate(22deg);
+    opacity: 0.15;
+  }
+  16% {
+    transform: scale(0.92) rotate(12deg);
+    opacity: 0.88;
+  }
+  78% {
+    transform: scale(0.22) rotate(-8deg);
+    opacity: 0.98;
+  }
+  100% {
+    transform: scale(0.01) rotate(-20deg);
+    opacity: 0;
+  }
+}
+
+.ascent-ink-wave-retract {
+  animation: ascent-ink-wave-retract-kf 0.74s cubic-bezier(0.55, 0, 0.25, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* Fallback Solid Ink Blob (for browsers without document.startViewTransition) */
+@keyframes ascent-ink-fallback-expand-kf {
+  0% {
+    transform: scale(0.01) rotate(-14deg);
+    opacity: 0.98;
+  }
+  52% {
+    transform: scale(1.12) rotate(10deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1.18) rotate(18deg);
+    opacity: 0;
+  }
+}
+
+.ascent-ink-fallback-expand {
+  animation: ascent-ink-fallback-expand-kf 0.76s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes ascent-ink-fallback-retract-kf {
+  0% {
+    transform: scale(1.15) rotate(18deg);
+    opacity: 0.96;
+  }
+  35% {
+    transform: scale(0.88) rotate(8deg);
+    opacity: 0.98;
+  }
+  100% {
+    transform: scale(0.01) rotate(-16deg);
+    opacity: 0;
+  }
+}
+
+.ascent-ink-fallback-retract {
+  animation: ascent-ink-fallback-retract-kf 0.76s cubic-bezier(0.55, 0, 0.25, 1) forwards;
+  will-change: transform, opacity;
+}
+
+/* Initial Ink Drop Splash Ripple right at the button */
+@keyframes ascent-ink-impact-out-kf {
+  0% {
+    transform: scale(0.15);
+    opacity: 1;
+  }
+  45% {
+    transform: scale(2.4);
+    opacity: 0.65;
+  }
+  100% {
+    transform: scale(4.2);
+    opacity: 0;
+  }
+}
+
+.ascent-ink-impact-out {
+  animation: ascent-ink-impact-out-kf 0.55s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+  will-change: transform, opacity;
+}
+
+@keyframes ascent-ink-impact-in-kf {
+  0% {
+    transform: scale(3.4);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(1.3);
+    opacity: 0.75;
+  }
+  100% {
+    transform: scale(0.12);
+    opacity: 0;
+  }
+}
+
+.ascent-ink-impact-in {
+  animation: ascent-ink-impact-in-kf 0.72s cubic-bezier(0.55, 0, 0.25, 1) forwards;
+  will-change: transform, opacity;
+}

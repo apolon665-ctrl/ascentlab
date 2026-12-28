@@ -1,0 +1,29 @@
+{
+  "name": "AscentLab",
+  "short_name": "AscentLab",
+  "description": "Teach it out loud. Master it for real. Interactive AI Feynman voice and whiteboard learning studio.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0D0916",
+  "theme_color": "#0D0916",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    },
+    {
+      "src": "/apple-touch-icon.png",
+      "sizes": "180x180",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/ascentlab-logo.png",
+      "sizes": "1024x1024",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
